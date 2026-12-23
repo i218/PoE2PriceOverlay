@@ -20,6 +20,9 @@
 		settings.stash.fSize := !Blank(check := ini.settings["font-size"]) ? check : settings.general.fSize
 		settings.stash.history := !Blank(check := ini.settings["enable price history"]) ? check : 1
 		settings.stash.show_exalt := (!vars.poe_version ? 0 : !Blank(check := ini.settings["show exalt conversion"]) ? check : (vars.poe_version ? 1 : 0))
+		settings.stash.show_all := !Blank(check := ini.settings["show all prices"]) ? check : (vars.poe_version ? 1 : 0) ; price tag + currency icon on every slot, no profile filtering
+		settings.stash.divine_threshold := !Blank(check := ini.settings["divine threshold"]) && IsNumber(check) ? check : 1 ; tags switch from exalted to divine at this many divines
+		settings.stash.decimal_comma := !Blank(check := ini.settings["decimal comma"]) ? check : 1
 		settings.stash.bulk_trade := 0 ;!Blank(check := ini.settings["show bulk-sale suggestions"]) ? check : 0
 		settings.stash.min_trade := 0 ;!Blank(check := ini.settings["minimum trade value"]) ? check : ""
 		settings.stash.autoprofiles := 0 ;!Blank(check := ini.settings["enable trade-value profiles"]) ? check : 0
@@ -201,14 +204,18 @@ Stash(mode, test := 0)
 	lBot := array[profile].1, lTop := array[profile].2, lType := array[profile].3
 	lBot := Blank(lBot) ? (lType = 4) ? -999 : 0 : lBot, lTop := Blank(lTop) ? 999999 : lTop
 	count := added := 0, width := Floor(vars.client.h * (37/60)), height := vars.client.h, currencies := ["chaos", "exalted", "divine", "percent"], vars.stash.wait := 1, vars.stash.enter := 0
-	bookmark_profile := settings.stash[tab].bookmark, offsets := settings.stash.offsets[settings.general.input_method]
+	bookmark_profile := settings.stash[tab].bookmark, offsets := settings.stash.offsets[settings.general.input_method], show_all := (settings.stash.show_all && !test)
+
+	; show-all mode: every slot carries a tag, so the hover panel is added first to stay on top of them (first-created child controls are top-most)
+	If show_all && vars.stash.hover && !InStr(vars.stash.hover, "tab_") && IsObject(hover_val := vars.stash[tab][vars.stash.hover])
+		Stash_PriceInfo(GUI_name, hover_val.coords.1 + offsets.1 + dBox, hover_val.coords.2 + offsets.2 + dBox - settings.stash.fHeight2, vars.stash.hover, hover_val)
 
 	For item, val in vars.stash[tab]
 		If IsObject(val)
-		&& (!Blank(lType) && LLK_IsBetween((lType = 4) ? val.trend[val.trend.MaxIndex()] : Round(val.prices[lType], 2), lBot, lTop) || test || InStr(item, "tab_")
+		&& (show_all || !Blank(lType) && LLK_IsBetween((lType = 4) ? val.trend[val.trend.MaxIndex()] : Round(val.prices[lType], 2), lBot, lTop) || test || InStr(item, "tab_")
 			|| settings.stash[tab].bookmarking && settings.stash[tab].bookmarks[bookmark_profile][item])
 		{
-			colors := settings.stash.colors.Clone(), hidden := (vars.stash.hover && item != vars.stash.hover && !InStr(vars.stash.hover, "tab_")) ? 1 : 0
+			colors := settings.stash.colors.Clone(), hidden := (!show_all && vars.stash.hover && item != vars.stash.hover && !InStr(vars.stash.hover, "tab_")) ? 1 : 0
 			If InStr(item, "tab_")
 			{
 				button := SubStr(item, InStr(item, "_") + 1), wButton := (InStr(item, "currency") ? dButtons * 4.5 : dButtons2 * 4), hButton := (InStr(item, "currency") ? dButtons : dButtons2)
@@ -218,6 +225,11 @@ Stash(mode, test := 0)
 				Gui, %GUI_name%: Add, Progress, % "Disabled xp yp wp hp HWNDhwnd BackgroundPurple" . (hidden ? " Hidden" : ""), 0
 				Gui, %GUI_name%: Add, Text, % "BackgroundTrans Border x" val.coords.1 + offsets.1 " y" val.coords.2 + offsets.2 " w" wButton " h" hButton . (hidden ? " Hidden" : "")
 				Gui, %GUI_name%: Add, Progress, % "Disabled xp yp wp hp HWNDhwnd Background" (button = tab ? colors.2 : "Black") . (hidden ? " Hidden" : ""), 0
+			}
+			Else If show_all
+			{
+				cBookmarked := (settings.stash[tab].bookmarking && settings.stash[tab].bookmarks[bookmark_profile][item])
+				vars.hwnd.stash[item] := Stash_TagAll(GUI_name, item, val, dBox, offsets, cBookmarked ? colors.5 : "")
 			}
 			Else
 			{
@@ -281,7 +293,7 @@ Stash(mode, test := 0)
 		}
 	}
 
-	For outer in ["", ""]
+	For outer in (show_all ? [] : ["", ""]) ; price-range profiles are pointless when every slot is tagged
 		For index, limit in array
 		{
 			count += (outer = 1 && !Blank(limit.3)) ? 1 : 0
@@ -319,7 +331,7 @@ Stash(mode, test := 0)
 	xPos := width//2 - (settings.stash[tab].bookmarking ? 0 : (count/2) * width//10) + offsets.1
 	Gui, %GUI_name%: Font, % "s" settings.stash.fSize
 	string := Lang_Trans("global_league_" settings.general.league.1) " " Lang_Trans("global_league_" settings.general.league[(vars.poe_version ? 3 : 4)])
-	Gui, %GUI_name%: Add, Text, % "x" xPos " y+0 Border BackgroundTrans cLime", % " " Lang_Trans("global_league") . Lang_Trans("global_colon") " " string " "
+	Gui, %GUI_name%: Add, Text, % "x" xPos " " (show_all && !settings.stash[tab].bookmarking ? "y" Round(vars.client.h * 0.8) + offsets.2 : "y+0") " Border BackgroundTrans cLime", % " " Lang_Trans("global_league") . Lang_Trans("global_colon") " " string " "
 	Gui, %GUI_name%: Add, Progress, % "Disabled xp yp wp hp BackgroundBlack", % 0
 
 	Gui, %GUI_name%: Show, % "NA x" vars.client.x " y" vars.client.y
@@ -339,6 +351,52 @@ Stash_Close()
 	vars.stash.GUI := vars.stash.hover := vars.hwnd.stash.main := "", vars.settings.selected_tab := ""
 	If WinExist("ahk_id " vars.hwnd.settings.main) && (vars.settings.active = "stash-ninja")
 		Settings_menu("stash-ninja")
+}
+
+Stash_TagAll(GUI_name, item, val, dBox, offsets, color := "")
+{
+	local
+	global vars, settings
+	static widths := {}
+
+	hTag := settings.stash.fHeight2, xSlot := val.coords.1 + offsets.1, y := val.coords.2 + offsets.2 + dBox - hTag
+	low := (vars.poe_version ? ["exalted", val.prices.2] : ["chaos", val.prices.1]), divines := val.prices.3
+	Gui, %GUI_name%: Font, % "s" settings.stash.fSize2
+
+	If !(low.2 > 0 || divines > 0) ; poe.ninja has no price for this slot
+	{
+		Gui, %GUI_name%: Add, Text, % "BackgroundTrans Center cFF8000 x" xSlot + dBox - hTag " y" y " w" hTag " h" hTag, % "?"
+		Gui, %GUI_name%: Add, Progress, % "Disabled xp yp wp hp HWNDhwnd BackgroundBlack", 0
+		Return hwnd
+	}
+
+	currency := (divines >= settings.stash.divine_threshold) ? "divine" : low.1
+	text := Stash_FormatPrice(currency = "divine" ? divines : low.2, currency)
+	If !vars.pics.stashninja[currency]
+		vars.pics.stashninja[currency] := LLK_ImageCache("img\GUI\currency\" currency . vars.poe_version ".png")
+
+	If !widths[settings.stash.fSize2 "|" text]
+		LLK_PanelDimensions([" " text], settings.stash.fSize2, wText, hText), widths[settings.stash.fSize2 "|" text] := wText
+	wText := Min(widths[settings.stash.fSize2 "|" text], dBox - hTag), xTag := xSlot + dBox - hTag - wText ; badge is right-aligned in the slot
+
+	Gui, %GUI_name%: Add, Text, % "BackgroundTrans Right c" (color ? color : "White") " x" xTag " y" y " w" wText " h" hTag, % text
+	Gui, %GUI_name%: Add, Pic, % "BackgroundTrans x" xTag + wText " y" y " w" hTag " h" hTag, % "HBitmap:*" vars.pics.stashninja[currency]
+	Gui, %GUI_name%: Add, Progress, % "Disabled x" xTag " y" y " w" wText + hTag " h" hTag " HWNDhwnd BackgroundBlack", 0
+	Return hwnd
+}
+
+Stash_FormatPrice(value, currency)
+{
+	local
+	global settings
+
+	decimals := (value >= 100) ? 0 : (value >= 10) ? (currency = "divine" ? 1 : 0) : (value >= 1) ? (currency = "divine" ? 2 : 1) : 2
+	text := Format("{:." decimals "f}", value)
+	If InStr(text, ".")
+		text := RTrim(RTrim(text, "0"), ".")
+	If (text = "0")
+		text := "<0.01"
+	Return (settings.stash.decimal_comma ? StrReplace(text, ".", ",") : text)
 }
 
 Stash_Hotkeys(mode := "")

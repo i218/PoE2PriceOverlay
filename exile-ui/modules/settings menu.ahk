@@ -5946,6 +5946,19 @@ Settings_stash()
 	Gui_Label(GUI, "Section xs", " " Lang_Trans("global_misc") " ",,, [1, 0, 1, 0])
 	Gui_Label(GUI, "ys x+0 gSettings_stash2", " " Lang_Trans("m_stash_globalprofiles") " ", "settings_stash global profiles", "hwnd.settings.use_global",,,, cButtons, settings.stash.use_global)
 	Gui_Label(GUI, "ys x+0 gSettings_stash2", " " Lang_Trans("m_stash_pricehistory") " ", "settings_stash history", "hwnd.settings.history", [0, 1, 0, 1],,, cButtons, settings.stash.history)
+	Gui_Label(GUI, "Section xs", " " Lang_Trans("m_stash_showall_label") " ",,, [1, 0, 1, 0])
+	Gui_Label(GUI, "ys x+0 gSettings_stash2", " " Lang_Trans("m_stash_showall") " ", "settings_stash showall", "hwnd.settings.show_all",,,, cButtons, settings.stash.show_all)
+	Gui_Label(GUI, "ys x+0 gSettings_stash2", " " Lang_Trans("m_stash_comma") " ", "settings_stash comma", "hwnd.settings.decimal_comma", [0, 1, 0, 1],,, cButtons, settings.stash.decimal_comma)
+	If settings.stash.show_all
+	{
+		Gui_Label(GUI, "ys", " " Lang_Trans("m_stash_divine") " ", "settings_stash divine",, [slop, 0, slop, 0])
+		Gui_Label(GUI, "ys x+0 w" 5*fWidth,, "settings_stash divine|",, [0, slop, 0, slop],,, "0x50" cButtons)
+		Gui, %GUI%: Font, % "s" settings.general.fSize - 4
+		Gui, %GUI%: Add, Edit, % "xp yp wp hp HWNDhwnd cBlack Center gSettings_stash2", % settings.stash.divine_threshold
+		Gui, %GUI%: Font, % "s" settings.general.fSize
+		vars.hwnd.settings.divine_threshold := hwnd
+	}
+
 	If settings.stash.use_global
 		Settings_stash_profiles(GUI, "global")
 
@@ -6030,15 +6043,49 @@ Settings_stash2(cHWND)
 	}
 	Else If (check = "league_select")
 		Settings_menu("general")
-	Else If (check = "hotkey")
+	Else If (check = "hotkey") || (check = "divine_threshold")
 	{
 		GuiControl, +cRed, % cHWND
 		GuiControl, movedraw, % cHWND
+	}
+	Else If (check = "show_all")
+	{
+		IniWrite, % (settings.stash.show_all := !settings.stash.show_all), % "ini" vars.poe_version "\stash-ninja.ini", settings, show all prices
+		Settings_menu("stash-ninja")
+		If WinExist("ahk_id " vars.hwnd.stash.main)
+			Stash("refresh")
+	}
+	Else If (check = "decimal_comma")
+	{
+		IniWrite, % (settings.stash.decimal_comma := !settings.stash.decimal_comma), % "ini" vars.poe_version "\stash-ninja.ini", settings, decimal comma
+		GuiControl, % "+c" (settings.stash.decimal_comma ? "Lime" : settings.general.cDisabled), % cHWND
+		GuiControl, % "movedraw", % cHWND
+		If WinExist("ahk_id " vars.hwnd.stash.main)
+			Stash("refresh")
 	}
 	Else If (check = "apply_button")
 	{
 		ControlGetFocus, hwnd, % "ahk_id " vars.hwnd.settings.main
 		ControlGet, hwnd, HWND,, % hwnd
+		If hwnd && (hwnd = vars.hwnd.settings.divine_threshold)
+		{
+			input := StrReplace(LLK_ControlGet(hwnd), ",", ".")
+			If !IsNumber(input) || (input <= 0)
+			{
+				WinGetPos, x, y, w, h, % "ahk_id " hwnd
+				LLK_ToolTip(Lang_Trans("global_fail"), 1.5, x + w - 1, y,, "Red")
+			}
+			Else
+			{
+				IniWrite, % (settings.stash.divine_threshold := input), % "ini" vars.poe_version "\stash-ninja.ini", settings, divine threshold
+				GuiControl, +cBlack, % hwnd
+				GuiControl, movedraw, % hwnd
+				If WinExist("ahk_id " vars.hwnd.stash.main)
+					Stash("refresh")
+			}
+			in_progress := 0
+			Return
+		}
 		If !InStr(vars.hwnd.settings.hotkey, hwnd)
 		{
 			in_progress := 0

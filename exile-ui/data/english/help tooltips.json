@@ -1284,6 +1284,18 @@
     "stash global profiles": [
       "use one set of (up to) 5 profiles that applies to every tab, instead of separate sets for each individual tab"
     ],
+    "stash showall": [
+      "shows a price tag with a currency icon on every slot of the tab, instead of only on slots that fall into the active price-range profile",
+      "prices are shown in exalted orbs, or in divine orbs once an item is worth at least the 'divine from' value",
+      "slots without poe.ninja data are marked with an orange '?'"
+    ],
+    "stash comma": [
+      "uses a comma as the decimal separator in price tags (e.g. 2,27 instead of 2.27)"
+    ],
+    "stash divine": [
+      "items worth at least this many divine orbs are priced in divines, cheaper items in exalted orbs",
+      "type in a number and press <enter>"
+    ],
     "stash exalt": [
       "also shows exalt-equivalent prices when hovering over highlighted items or pricing items"
     ],

@@ -1,0 +1,5 @@
+releases/PoE2PriceOverlay-*.zip
+releases/PoE2PriceOverlay-*.sha256
+releases/.staging-*/
+tools/.ahk/
+__pycache__/

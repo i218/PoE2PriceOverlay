@@ -1,0 +1,62 @@
+# PoE2 Price Overlay
+
+A Path of Exile 2 overlay that shows [poe.ninja](https://poe.ninja/poe2/economy) prices directly on stash tab slots and on hover, without clicking or price-checking items one by one.
+
+It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lailloken UI, MIT). The fork extends its **Stash-Ninja** module with a "price on every slot" mode.
+
+## What it does
+
+- **Price on every slot.** Open a fixed-layout stash tab (currency, essences, ritual/omens, runes, delirium, breach, expedition, soul cores, idols, abyss, fragments), hold the omni-key over any item, and every slot gets a badge with its price and a currency icon.
+- **Exalted or divine, automatically.** Items worth at least *N* divine orbs (default 1) are priced in divines, cheaper ones in exalted orbs.
+- **Hover details.** Hovering a slot shows chaos / exalted / divine equivalents and an optional one-week price history.
+- **Fast.** Prices come from the poe.ninja API, are cached locally and refreshed once an hour. Nothing waits on the official trade site.
+- **Missing data is visible.** Slots that poe.ninja has no price for are marked with an orange `?`.
+
+## How it works (and what it does not do)
+
+- It does **not** read game memory, inject anything or modify game files.
+- Stash-Ninja knows the fixed slot layout of each specialized tab (`exile-ui/data/global/[stash-ninja] tabs 2.json`), so it can draw prices onto the grid without inspecting slot contents.
+- The overlay is activated by a manual key press (the omni-key copies the hovered item's text to identify the tab), in line with GGG's [third-party policy](https://www.pathofexile.com/developer/docs/index#policy).
+- Regular (non-fixed) stash tabs and the inventory are not covered yet.
+
+> GGG does not approve or endorse any third-party tool. Use at your own risk.
+
+## Requirements
+
+- Windows, Path of Exile 2
+- [AutoHotkey **v1.1**](https://www.autohotkey.com/download/ahk-install.exe), 64-bit (v2 will not work)
+
+## Getting started
+
+1. Install AutoHotkey v1.1.
+2. Run `exile-ui/Exile UI.ahk`.
+3. In the settings menu, select your league (e.g. *Conquerors of Wraeclast*; use the league-update button if it is missing) and enable **Stash-Ninja**.
+4. In game, open a specialized stash tab and hold the omni-key over an item in it.
+5. On first use, fine-tune the tab's `grid` value in the Stash-Ninja settings until the badges line up with the slots.
+
+## Settings added by this fork
+
+All of them live in the Stash-Ninja section of the settings menu and are stored in `ini 2/stash-ninja.ini`.
+
+| Setting | Default (PoE2) | Description |
+|---|---|---|
+| price tags: **on every slot** | on | Tag every slot instead of only those in the active price-range profile. The profile bar is hidden in this mode. |
+| **decimal comma** | on | `2,27` instead of `2.27`. |
+| **divine from:** | `1` | Price in divines once an item is worth at least this many divines. Type a number and press Enter. |
+
+## Repository layout
+
+```
+exile-ui/                      fork of Lailloken/Exile-UI (upstream commit 1562a81)
+  modules/stash-ninja.ahk      overlay rendering, poe.ninja price fetching
+  modules/settings menu.ahk    Stash-Ninja settings UI
+  data/global/[stash-ninja] tabs 2.json   fixed slot layouts of PoE2 stash tabs
+```
+
+The first commit is an unmodified import of upstream. The fork's changes start after it, so `git diff <first-commit>` shows exactly what differs from Exile-UI.
+
+## Credits and license
+
+- [Exile-UI](https://github.com/Lailloken/Exile-UI) by Lailloken, MIT License (see `exile-ui/LICENSE.md`).
+- Price data by [poe.ninja](https://poe.ninja/).
+- This project is not affiliated with or endorsed by Grinding Gear Games.

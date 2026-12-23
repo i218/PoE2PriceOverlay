@@ -59,6 +59,18 @@ class LatestTests(unittest.TestCase):
         self.assertFalse(release.should_be_latest(items, (1, 21, 0)))
 
 
+class FindReleaseTests(unittest.TestCase):
+    def test_draft_is_found_by_tag(self):
+        items = [item("v0.1.0", 1, draft=True, published_at=None), item("v0.0.9", 2)]
+        self.assertEqual(release.find_release(items, "v0.1.0")["id"], 1)
+
+    def test_missing_or_duplicate_tag_is_refused(self):
+        with self.assertRaises(ValueError):
+            release.find_release([item("v0.0.9", 2)], "v0.1.0")
+        with self.assertRaises(ValueError):
+            release.find_release([item("v0.1.0", 1, draft=True), item("v0.1.0", 3)], "v0.1.0")
+
+
 class AssetTests(unittest.TestCase):
     def write_set(self, directory, version=(1, 22, 0)):
         for name in release.expected_assets(version):

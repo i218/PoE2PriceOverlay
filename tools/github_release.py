@@ -112,8 +112,20 @@ def all_releases(repo):
     return [item for page in pages for item in page]
 
 
+def find_release(items, tag):
+    """The one release (draft or published) for this tag.
+
+    The REST endpoint releases/tags/{tag} answers 404 for drafts, so the release is looked up
+    in the full list, which includes drafts for a token with push access.
+    """
+    matches = [item for item in items if item.get("tag_name") == tag]
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one release for {tag}, found {len(matches)}")
+    return matches[0]
+
+
 def verify_uploaded(repo, tag, paths):
-    release = json.loads(gh("api", f"repos/{repo}/releases/tags/{tag}").stdout)
+    release = find_release(all_releases(repo), tag)
     uploaded = {a["name"]: a for a in release["assets"] if a.get("state") == "uploaded"}
     for path in paths:
         asset = uploaded.get(path.name)

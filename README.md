@@ -23,6 +23,9 @@ It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lail
 
 > GGG does not approve or endorse any third-party tool. Use at your own risk.
 
+> [!WARNING]
+> **Do not update through Exile-UI's built-in updater** (settings → *updater*, "update auto-check"). It installs the original Exile-UI release from Lailloken over this folder and **removes this fork's features** (price on every slot and its settings). Keep "update auto-check" off and get updates only as archives from this repository's Releases.
+
 ## Requirements
 
 - Windows, Path of Exile 2

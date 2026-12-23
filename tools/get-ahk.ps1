@@ -15,7 +15,9 @@ $ProgressPreference = 'SilentlyContinue'
 
 $ahkVersion = '1.1.37.02'
 $ahkSha256 = '6f3663f7cdd25063c8c8728f5d9b07813ced8780522fd1f124ba539e2854215f'
-$ahkUrl = "https://www.autohotkey.com/download/1.1/AutoHotkey_$ahkVersion.zip"
+# Official release asset of the AutoHotkey/AutoHotkey repository (identical to autohotkey.com's download,
+# which answers CI runners with a browser challenge instead of the file).
+$ahkUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v$ahkVersion/AutoHotkey_$ahkVersion.zip"
 $ahkRoot = Join-Path $PSScriptRoot ".ahk/$ahkVersion"
 $ahkExe = Join-Path $ahkRoot 'AutoHotkeyU64.exe'
 

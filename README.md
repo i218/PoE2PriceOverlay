@@ -1,5 +1,7 @@
 # PoE2 Price Overlay
 
+[English](README.md) | [Русский](README.ru.md)
+
 A Path of Exile 2 overlay that shows [poe.ninja](https://poe.ninja/poe2/economy) prices directly on stash tab slots and on hover, without clicking or price-checking items one by one.
 
 It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lailloken UI, MIT). The fork extends its **Stash-Ninja** module with a "price on every slot" mode.
@@ -29,7 +31,7 @@ It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lail
 ## Getting started
 
 1. Install AutoHotkey v1.1.
-2. Run `exile-ui/Exile UI.ahk`.
+2. Download `PoE2PriceOverlay-<version>-win.zip` from [Releases](../../releases), unpack it and run `Exile UI.ahk` (from a source checkout: `exile-ui/Exile UI.ahk`).
 3. In the settings menu, select your league (e.g. *Conquerors of Wraeclast*; use the league-update button if it is missing) and enable **Stash-Ninja**.
 4. In game, open a specialized stash tab and hold the omni-key over an item in it.
 5. On first use, fine-tune the tab's `grid` value in the Stash-Ninja settings until the badges line up with the slots.
@@ -51,9 +53,24 @@ exile-ui/                      fork of Lailloken/Exile-UI (upstream commit 1562a
   modules/stash-ninja.ahk      overlay rendering, poe.ninja price fetching
   modules/settings menu.ahk    Stash-Ninja settings UI
   data/global/[stash-ninja] tabs 2.json   fixed slot layouts of PoE2 stash tabs
+tests/ahk/                     AutoHotkey unit tests (harness + expected output)
+tests/release/                 tests of the release publishing rules
+tools/test.ps1                 load check + unit tests with pinned AutoHotkey v1.1 (tools/get-ahk.ps1)
+tools/github_release.py        verified GitHub release publishing and retention
+releases/                      build.ps1, release notes; see releases/README.md
+VERSION                        release version, must match the vX.Y.Z tag
 ```
 
 The first commit is an unmodified import of upstream. The fork's changes start after it, so `git diff <first-commit>` shows exactly what differs from Exile-UI.
+
+## Checks and releases
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/test.ps1      # checks only
+powershell -ExecutionPolicy Bypass -File releases/build.ps1  # checks + package from HEAD
+```
+
+GitHub Actions run the same checks on every push. Pushing a `vX.Y.Z` tag that matches `VERSION` builds the package and publishes it as a GitHub release. Details and rules: [releases/README.md](releases/README.md).
 
 ## Credits and license
 

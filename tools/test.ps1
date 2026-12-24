@@ -40,20 +40,29 @@ try {
         $testFailures++
     } else { Write-Host 'ok   load check: Exile UI.ahk' }
 
-    # 2. Unit tests: each tests/ahk/<name>.test.ahk gets the current source of the functions it calls appended.
-    $testModules = @{ 'stash_format' = @{ File = 'modules/stash-ninja.ahk'; Functions = @('Stash_FormatPrice') } }
+    # 2. Generated data must match its generator (no network needed for this one).
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-ru-client.ps1') -Check
+    if ($LASTEXITCODE) { $testFailures++ }
+
+    # 3. Unit tests: each tests/ahk/<name>.test.ahk gets the current source of the functions it calls
+    #    ("file|function") appended, and runs in exile-ui so it can read the real data files.
+    #    {{APP}} in a harness is replaced with the exile-ui path (for #Include).
+    $testModules = [ordered]@{
+        'stash_format' = @('modules/stash-ninja.ahk|Stash_FormatPrice')
+        'stash_names'  = @('modules/stash-ninja.ahk|Stash_NameEn', 'modules/_functions.ahk|Blank', 'modules/_functions.ahk|LLK_FileRead')
+    }
     foreach ($testName in $testModules.Keys) {
-        $testModule = $testModules[$testName]
-        $source = [IO.File]::ReadAllText((Join-Path $testApp $testModule.File))
-        $script = [IO.File]::ReadAllText((Join-Path $testRoot "tests/ahk/$testName.test.ahk"))
-        foreach ($function in $testModule.Functions) {
-            $match = [regex]::Match($source, "(?ms)^$([regex]::Escape($function))\(.*?^\}")
-            if (!$match.Success) { throw "Function not found in $($testModule.File): $function" }
-            $script += "`r`n" + $match.Value + "`r`n"
+        $script = [IO.File]::ReadAllText((Join-Path $testRoot "tests/ahk/$testName.test.ahk")).Replace('{{APP}}', $testApp)
+        foreach ($entry in $testModules[$testName]) {
+            $file, $function = $entry.Split('|')
+            $source = [IO.File]::ReadAllText((Join-Path $testApp $file))
+            $match = [regex]::Match($source, "(?ms)^\uFEFF?$([regex]::Escape($function))\(.*?^\}")
+            if (!$match.Success) { throw "Function not found in ${file}: $function" }
+            $script += "`r`n" + $match.Value.TrimStart([char]0xFEFF) + "`r`n"
         }
         $scriptPath = Join-Path $testTemp "$testName.ahk"
         [IO.File]::WriteAllText($scriptPath, $script, (New-Object Text.UTF8Encoding $true))
-        $run = Invoke-TestAhk -Arguments @('/ErrorStdOut', ('"' + $scriptPath + '"')) -WorkingDirectory $testTemp
+        $run = Invoke-TestAhk -Arguments @('/ErrorStdOut', ('"' + $scriptPath + '"')) -WorkingDirectory $testApp
         $expected = [IO.File]::ReadAllText((Join-Path $testRoot "tests/ahk/$testName.expected")).Replace("`r`n", "`n").TrimEnd()
         $actual = $run.Output.Replace("`r`n", "`n").TrimEnd()
         if ($run.ExitCode -ne 0 -or $run.Errors.Trim() -or $actual -cne $expected) {

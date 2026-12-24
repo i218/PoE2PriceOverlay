@@ -50,6 +50,7 @@ try {
     $testModules = [ordered]@{
         'stash_format' = @('modules/stash-ninja.ahk|Stash_FormatPrice')
         'stash_names'  = @('modules/stash-ninja.ahk|Stash_NameEn', 'modules/_functions.ahk|Blank', 'modules/_functions.ahk|LLK_FileRead')
+        'updater'      = @('Update_LocalVersion', 'Update_ParseVersion', 'Update_IsNewer', 'Update_Releases', 'Update_Notes', 'Update_FileSHA256', 'Update_Install', 'Blank', 'LLK_FileRead' | ForEach-Object { "modules/_functions.ahk|$_" })
     }
     foreach ($testName in $testModules.Keys) {
         $script = [IO.File]::ReadAllText((Join-Path $testRoot "tests/ahk/$testName.test.ahk")).Replace('{{APP}}', $testApp)

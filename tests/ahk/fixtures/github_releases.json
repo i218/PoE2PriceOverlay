@@ -1,0 +1,82 @@
+[
+  {
+    "tag_name": "v1.0.0",
+    "draft": true,
+    "prerelease": false,
+    "published_at": null,
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/untagged-1",
+    "body": "- draft",
+    "assets": [
+      {"name": "PoE2PriceOverlay-1.0.0-win.zip", "browser_download_url": "https://example.invalid/1.0.0.zip"},
+      {"name": "PoE2PriceOverlay-1.0.0-win.zip.sha256", "browser_download_url": "https://example.invalid/1.0.0.zip.sha256"}
+    ]
+  },
+  {
+    "tag_name": "v0.11.0",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2027-01-20T10:00:00Z",
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.11.0",
+    "body": "- prerelease",
+    "assets": [
+      {"name": "PoE2PriceOverlay-0.11.0-win.zip", "browser_download_url": "https://example.invalid/0.11.0.zip"},
+      {"name": "PoE2PriceOverlay-0.11.0-win.zip.sha256", "browser_download_url": "https://example.invalid/0.11.0.zip.sha256"}
+    ]
+  },
+  {
+    "tag_name": "v0.9.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2027-01-05T12:00:00Z",
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.9.0",
+    "body": "# PoE2 Price Overlay 0.9.0\r\n\r\nIntro paragraph.\r\n\r\n- Nine\r\n\r\n**Do not** read this.",
+    "assets": [
+      {"name": "PoE2PriceOverlay-0.9.0-win.zip", "browser_download_url": "https://example.invalid/0.9.0.zip"},
+      {"name": "PoE2PriceOverlay-0.9.0-win.zip.sha256", "browser_download_url": "https://example.invalid/0.9.0.zip.sha256"}
+    ]
+  },
+  {
+    "tag_name": "v0.10.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2027-01-15T09:30:00Z",
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.10.0",
+    "body": "# PoE2 Price Overlay 0.10.0\n\n- Adds **bold** and `code` and a [link](https://example.invalid).\n* Second point\n\n## Русский\n\n- Первый пункт\n- Второй пункт",
+    "assets": [
+      {"name": "PoE2PriceOverlay-0.10.0-win.zip", "browser_download_url": "https://example.invalid/0.10.0.zip"},
+      {"name": "PoE2PriceOverlay-0.10.0-win.zip.sha256", "browser_download_url": "https://example.invalid/0.10.0.zip.sha256"}
+    ]
+  },
+  {
+    "tag_name": "v0.3.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2027-01-01T00:00:00Z",
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.3.0",
+    "body": "- no checksum asset",
+    "assets": [
+      {"name": "PoE2PriceOverlay-0.3.0-win.zip", "browser_download_url": "https://example.invalid/0.3.0.zip"}
+    ]
+  },
+  {
+    "tag_name": "nightly",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2027-01-02T00:00:00Z",
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/nightly",
+    "body": "- not a version",
+    "assets": []
+  },
+  {
+    "tag_name": "v0.2.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-24T17:19:09Z",
+    "html_url": "https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.2.0",
+    "body": "- Two",
+    "assets": [
+      {"name": "PoE2PriceOverlay-0.2.0-win.zip.sha256", "browser_download_url": "https://example.invalid/0.2.0.zip.sha256"},
+      {"name": "PoE2PriceOverlay-0.2.0-win.zip", "browser_download_url": "https://example.invalid/0.2.0.zip"}
+    ]
+  }
+]

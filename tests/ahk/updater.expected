@@ -1,0 +1,34 @@
+newer [0.2.0] than [0.1.1]: 1
+newer [0.10.0] than [0.9.0]: 1
+newer [1.0.0] than [0.99.99]: 1
+newer [0.2.0] than [0.2.0]: 0
+newer [0.1.9] than [0.2.0]: 0
+newer [0.3.0] than [dev]: 0
+newer [v0.3.0] than [0.2.0]: 0
+newer [0.3] than [0.2.0]: 0
+newer [] than [0.2.0]: 0
+release 0.10.0 2027-01-15 https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.10.0 zip=https://example.invalid/0.10.0.zip sha=https://example.invalid/0.10.0.zip.sha256
+  note: Adds bold and code and a link.
+  note: Second point
+release 0.9.0 2027-01-05 https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.9.0 zip=https://example.invalid/0.9.0.zip sha=https://example.invalid/0.9.0.zip.sha256
+  note: Nine
+release 0.2.0 2026-12-24 https://github.com/i218/PoE2PriceOverlay/releases/tag/v0.2.0 zip=https://example.invalid/0.2.0.zip sha=https://example.invalid/0.2.0.zip.sha256
+  note: Two
+ru note: Первый пункт
+ru note: Второй пункт
+ru without translation: Nine
+broken json: 0, empty: 0
+local version in exile-ui (git checkout): dev
+sha256(abc): ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+sha256(empty): e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+sha256(missing): []
+sha256 matches Get-FileHash: 1
+wrong checksum: -7, script: old script
+no checksum: -7
+other version: -6, script: old script
+install: 0
+  Exile UI.ahk: new script
+  modules\a.ahk: new module
+  modules\stale.ahk: old only
+  ini\config.ini: my settings
+  installed version: 9.9.9, work folder left: no

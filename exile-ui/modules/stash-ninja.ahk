@@ -385,6 +385,25 @@ Stash_TagAll(GUI_name, item, val, dBox, offsets, color := "")
 	Return hwnd
 }
 
+Stash_NameEn(name, lang := "")
+{
+	local
+	global vars, settings, Json
+	static tables := {}
+
+	; the stash-tab layouts and poe.ninja use English names; a non-English client copies localised ones
+	; data\global\[stash-ninja] names <lang> 2.json maps them back (built by tools/build-ru-names.ps1)
+	lang := Blank(lang) ? settings.general.lang_client : lang
+	If Blank(name) || Blank(lang) || (lang = "english") || !vars.poe_version
+		Return name
+	If !tables.HasKey(lang)
+	{
+		file := "data\global\[stash-ninja] names " lang vars.poe_version ".json"
+		tables[lang] := FileExist(file) ? Json.Load(LLK_FileRead(file, 1, "65001")) : {} ; keep_case: the keys are case-sensitive Cyrillic
+	}
+	Return tables[lang].HasKey(name) ? tables[lang][name] : name
+}
+
 Stash_FormatPrice(value, currency)
 {
 	local

@@ -316,7 +316,7 @@ Omni_Context(mode := 0)
 	}
 	If settings.features.stash
 	{
-		check := LLK_HasKey(vars.stash, item.name,,,, 1), start := A_TickCount
+		check := LLK_HasKey(vars.stash, Stash_NameEn(item.name),,,, 1), start := A_TickCount
 		While check && (Blank(item.itembase) || item.name = item.itembase) && (GetKeyState(vars.omnikey.hotkey, "P") || !Blank(vars.omnikey.hotkey2) && GetKeyState(vars.omnikey.hotkey2, "P"))
 			If (A_TickCount >= start + 150)
 			{

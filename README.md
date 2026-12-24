@@ -24,8 +24,15 @@ It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lail
 
 > GGG does not approve or endorse any third-party tool. Use at your own risk.
 
-> [!WARNING]
-> **Do not update through Exile-UI's built-in updater** (settings → *updater*, "update auto-check"). It installs the original Exile-UI release from Lailloken over this folder and **removes this fork's features** (price on every slot and its settings). Keep "update auto-check" off and get updates only as archives from this repository's Releases.
+## Updates
+
+The built-in updater (settings → *updater*) installs this repository's [Releases](../../releases), not upstream Exile-UI.
+
+- "update auto-check" is on by default: the tool checks for a new release at launch and every 30 minutes, and the menu widget flashes when one is available. Nothing is installed until you click *restart* (or pick a version from the list, which also allows going back to an older one).
+- The zip is checked against its published SHA-256 before any file is replaced. Your settings (`ini`, `ini 2`) are kept.
+- Only release packages update themselves. A source checkout (no `release.json`) shows the latest version but never installs over itself.
+- While this repository is private the check cannot reach GitHub's API: background checks stay silent and a manual refresh reports that the release list could not be downloaded.
+- Versions up to 0.2.0 still contain the upstream updater. Update them to a release with this updater by hand once; after that, updates come from here.
 
 ## Requirements
 
@@ -56,7 +63,8 @@ All of them live in the Stash-Ninja section of the settings menu and are stored 
 ```
 exile-ui/                      fork of Lailloken/Exile-UI (upstream commit 1562a81)
   modules/stash-ninja.ahk      overlay rendering, poe.ninja price fetching
-  modules/settings menu.ahk    Stash-Ninja settings UI
+  modules/settings menu.ahk    Stash-Ninja settings UI, updater page
+  modules/_functions.ahk       updater (UpdateCheck, Update_*): installs this repository's releases
   data/global/[stash-ninja] tabs 2.json   fixed slot layouts of PoE2 stash tabs
   data/global/[stash-ninja] names ru 2.json   Russian -> English item names (generated)
   data/ru/client.txt           item-header strings of the Russian client (generated)
@@ -82,6 +90,8 @@ powershell -ExecutionPolicy Bypass -File releases/build.ps1  # checks + package 
 After a game patch or a new league, rebuild the Russian name table with `tools/build-ru-names.ps1` (it reads the trade data of www.pathofexile.com and ru.pathofexile.com, matched by entry id) and commit the result; `-Check` only reports.
 
 GitHub Actions run the same checks on every push. Pushing a `vX.Y.Z` tag that matches `VERSION` builds the package and publishes it as a GitHub release. Details and rules: [releases/README.md](releases/README.md).
+
+The updater reads the published releases through GitHub's API and needs both assets, `PoE2PriceOverlay-<version>-win.zip` and its `.sha256`. In the settings it shows the bullet points of the release notes, and on a Russian client the bullet points under the `## Русский` heading.
 
 ## Credits and license
 

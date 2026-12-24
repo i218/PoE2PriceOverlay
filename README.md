@@ -29,6 +29,7 @@ It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lail
 ## Requirements
 
 - Windows, Path of Exile 2
+- **The game client set to English.** Exile-UI ships only English client data: it recognises stash tabs and items by the text the game copies on Ctrl+C, and with a non-English client (for example Russian) nothing is recognised and no prices appear.
 - [AutoHotkey **v1.1**](https://www.autohotkey.com/download/ahk-install.exe), 64-bit (v2 will not work)
 
 ## Getting started

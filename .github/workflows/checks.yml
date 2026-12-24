@@ -8,6 +8,12 @@ on:
     paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        description: 'Commit to check (default: the commit that triggered the caller)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -32,7 +38,7 @@ jobs:
       - name: Check out the requested commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - name: Load check and AutoHotkey unit tests (pinned AutoHotkey v1.1)
         run: ./tools/test.ps1
@@ -44,7 +50,9 @@ jobs:
       - name: Check out the requested commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - name: Test release publishing and retention rules
         run: python3 -m unittest discover -s tests/release -v
+      - name: Test the upstream sync helpers
+        run: bash tests/sync/run.sh

@@ -21,6 +21,8 @@ jobs:
   checks:
     if: ${{ !github.event.deleted }}
     uses: ./.github/workflows/checks.yml
+    with:
+      ref: refs/tags/${{ inputs.tag || github.ref_name }} # a manual run checks the tag, not main's head
 
   build:
     needs: checks

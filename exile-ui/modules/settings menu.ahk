@@ -1849,8 +1849,8 @@ Settings_general()
 
 	DDL := []
 	Loop, Files, data\*, R
-		If (A_LoopFileName = "client.txt")
-			parse := StrReplace(StrReplace(A_LoopFilePath, "data\"), "\client.txt"), DDL.Push(parse)
+		If (A_LoopFileName = "client.txt") && FileExist(A_LoopFileDir "\UI.txt") ;a client-only pack (e.g. data\ru) has no UI translation to pick
+			parse :=StrReplace(StrReplace(A_LoopFilePath, "data\"), "\client.txt"), DDL.Push(parse)
 	If (dev || DDL.Count() > 1)
 		LLK_PanelDimensions(ddl, fSize, wDDL, hDDL)
 		, Gui_Label(GUI, "ys", " " Lang_Trans("m_general_language", 5) " ", "settings_lang language",, [1, 0, 1, 0])

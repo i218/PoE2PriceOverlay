@@ -13,6 +13,7 @@ It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lail
 - **Hover details.** Hovering a slot shows chaos / exalted / divine equivalents and an optional one-week price history.
 - **Fast.** Prices come from the poe.ninja API, are cached locally and refreshed once an hour. Nothing waits on the official trade site.
 - **Missing data is visible.** Slots that poe.ninja has no price for are marked with an orange `?`.
+- **Russian game client.** Stash prices also work with the game set to Russian.
 
 ## How it works (and what it does not do)
 
@@ -29,7 +30,7 @@ It is a fork of [Exile-UI](https://github.com/Lailloken/Exile-UI) (formerly Lail
 ## Requirements
 
 - Windows, Path of Exile 2
-- **The game client set to English.** Exile-UI ships only English client data: it recognises stash tabs and items by the text the game copies on Ctrl+C, and with a non-English client (for example Russian) nothing is recognised and no prices appear.
+- **The game client in English or Russian.** Stash tabs and items are recognised by the text the game copies on Ctrl+C. On a **Russian** client only the stash prices work: this fork translates the item header and maps Russian item names back to English ones. The other Exile-UI modules need an English client, as upstream, and other languages are not supported.
 - [AutoHotkey **v1.1**](https://www.autohotkey.com/download/ahk-install.exe), 64-bit (v2 will not work)
 
 ## Getting started
@@ -57,10 +58,14 @@ exile-ui/                      fork of Lailloken/Exile-UI (upstream commit 1562a
   modules/stash-ninja.ahk      overlay rendering, poe.ninja price fetching
   modules/settings menu.ahk    Stash-Ninja settings UI
   data/global/[stash-ninja] tabs 2.json   fixed slot layouts of PoE2 stash tabs
+  data/global/[stash-ninja] names ru 2.json   Russian -> English item names (generated)
+  data/ru/client.txt           item-header strings of the Russian client (generated)
 tests/ahk/                     AutoHotkey unit tests (harness + expected output)
 tests/release/                 tests of the release publishing rules
 tools/test.ps1                 load check + unit tests with pinned AutoHotkey v1.1 (tools/get-ahk.ps1)
 tools/github_release.py        verified GitHub release publishing and retention
+tools/build-ru-names.ps1       rebuilds the Russian name table from the official trade data
+tools/build-ru-client.ps1      rebuilds data/ru/client.txt from the English one
 releases/                      build.ps1, release notes; see releases/README.md
 VERSION                        release version, must match the vX.Y.Z tag
 ```
@@ -74,10 +79,13 @@ powershell -ExecutionPolicy Bypass -File tools/test.ps1      # checks only
 powershell -ExecutionPolicy Bypass -File releases/build.ps1  # checks + package from HEAD
 ```
 
+After a game patch or a new league, rebuild the Russian name table with `tools/build-ru-names.ps1` (it reads the trade data of www.pathofexile.com and ru.pathofexile.com, matched by entry id) and commit the result; `-Check` only reports.
+
 GitHub Actions run the same checks on every push. Pushing a `vX.Y.Z` tag that matches `VERSION` builds the package and publishes it as a GitHub release. Details and rules: [releases/README.md](releases/README.md).
 
 ## Credits and license
 
 - [Exile-UI](https://github.com/Lailloken/Exile-UI) by Lailloken, MIT License (see `exile-ui/LICENSE.md`).
 - Price data by [poe.ninja](https://poe.ninja/).
+- Russian item-header strings as shipped by [Exiled-Exchange-2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT); Russian item names from the official PoE2 trade data.
 - This project is not affiliated with or endorsed by Grinding Gear Games.

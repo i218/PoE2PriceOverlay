@@ -31,7 +31,6 @@ The built-in updater (settings → *updater*) installs this repository's [Releas
 - "update auto-check" is on by default: the tool checks for a new release at launch and every 30 minutes, and the menu widget flashes when one is available. Nothing is installed until you click *restart* (or pick a version from the list, which also allows going back to an older one).
 - The zip is checked against its published SHA-256 before any file is replaced. Your settings (`ini`, `ini 2`) are kept.
 - Only release packages update themselves. A source checkout (no `release.json`) shows the latest version but never installs over itself.
-- While this repository is private the check cannot reach GitHub's API: background checks stay silent and a manual refresh reports that the release list could not be downloaded.
 - Versions up to 0.2.0 still contain the upstream updater. Update them to a release with this updater by hand once; after that, updates come from here.
 
 ## Requirements
@@ -61,7 +60,7 @@ All of them live in the Stash-Ninja section of the settings menu and are stored 
 ## Repository layout
 
 ```
-exile-ui/                      fork of Lailloken/Exile-UI (upstream commit 1562a81)
+exile-ui/                      fork of Lailloken/Exile-UI (the release recorded in UPSTREAM)
   modules/stash-ninja.ahk      overlay rendering, poe.ninja price fetching
   modules/settings menu.ahk    Stash-Ninja settings UI, updater page
   modules/_functions.ahk       updater (UpdateCheck, Update_*): installs this repository's releases
@@ -70,15 +69,18 @@ exile-ui/                      fork of Lailloken/Exile-UI (upstream commit 1562a
   data/ru/client.txt           item-header strings of the Russian client (generated)
 tests/ahk/                     AutoHotkey unit tests (harness + expected output)
 tests/release/                 tests of the release publishing rules
+tests/sync/run.sh              tests of the upstream sync helpers
 tools/test.ps1                 load check + unit tests with pinned AutoHotkey v1.1 (tools/get-ahk.ps1)
 tools/github_release.py        verified GitHub release publishing and retention
 tools/build-ru-names.ps1       rebuilds the Russian name table from the official trade data
 tools/build-ru-client.ps1      rebuilds data/ru/client.txt from the English one
+tools/upstream-sync.sh         merges a new Exile-UI release (run by .github/workflows/upstream-sync.yml)
+UPSTREAM                       the Exile-UI release exile-ui/ is based on (repository, tag, commit)
 releases/                      build.ps1, release notes; see releases/README.md
 VERSION                        release version, must match the vX.Y.Z tag
 ```
 
-The first commit is an unmodified import of upstream. The fork's changes start after it, so `git diff <first-commit>` shows exactly what differs from Exile-UI.
+The first commit is an unmodified import of upstream v1.67.2 (text files stored with LF line endings). Later upstream releases come in through the upstream sync below.
 
 ## Checks and releases
 
@@ -90,6 +92,17 @@ powershell -ExecutionPolicy Bypass -File releases/build.ps1  # checks + package 
 After a game patch or a new league, rebuild the Russian name table with `tools/build-ru-names.ps1` (it reads the trade data of www.pathofexile.com and ru.pathofexile.com, matched by entry id) and commit the result; `-Check` only reports.
 
 GitHub Actions run the same checks on every push. Pushing a `vX.Y.Z` tag that matches `VERSION` builds the package and publishes it as a GitHub release. Details and rules: [releases/README.md](releases/README.md).
+
+### Upstream sync
+
+`.github/workflows/upstream-sync.yml` runs daily (and by hand, optionally as a preview) and follows Exile-UI's releases:
+
+1. When the latest stable Exile-UI release differs from the one in `UPSTREAM`, it normalizes both upstream trees like the original import and merges the difference into `exile-ui/` three-way, so the fork's changes stay.
+2. It rebuilds `data/ru/client.txt` (and the Russian name table when the stash layouts changed), updates `UPSTREAM`, raises `VERSION` by one patch (or keeps an untagged one) and writes `releases/notes/v<version>.md`, then opens a pull request from `automation/upstream-sync-<tag>`.
+3. A clean merge runs the full checks on that exact commit; when they pass, the workflow merges the pull request, tags `v<version>` and starts "Publish release", so the updater delivers it.
+4. Conflicts (committed with their markers) or derived data that cannot be rebuilt keep the pull request open for review. Resolve it there, merge, and push the tag named in the pull request. A pull request for an older upstream release is closed when a newer release appears; one closed by hand is not proposed again.
+
+The checks cover loading the script and the unit tests, not behaviour in the game.
 
 The updater reads the published releases through GitHub's API and needs both assets, `PoE2PriceOverlay-<version>-win.zip` and its `.sha256`. In the settings it shows the bullet points of the release notes, and on a Russian client the bullet points under the `## Русский` heading.
 

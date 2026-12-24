@@ -1,0 +1,91 @@
+# Follows Exile-UI releases: merges a new upstream release into exile-ui/ through a pull request.
+# A clean merge that passes the checks is merged and released as the next patch version; a merge
+# with conflicts (or derived data that could not be rebuilt) waits in its pull request.
+# Logic: tools/upstream-sync.sh. Manual run with "preview" only reports what would change.
+name: Upstream sync
+
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Merge and report only, without pushing a branch, opening a pull request or releasing
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      automerge: ${{ steps.sync.outputs.automerge }}
+      pr: ${{ steps.sync.outputs.pr }}
+      head: ${{ steps.sync.outputs.head }}
+      version: ${{ steps.sync.outputs.version }}
+    steps:
+      - name: Check out main with tags
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Merge the latest Exile-UI release
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_PROMPT_DISABLED: '1'
+          PREVIEW: ${{ inputs.preview == true }}
+        run: bash tools/upstream-sync.sh
+
+  checks:
+    needs: prepare
+    if: needs.prepare.outputs.automerge == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ needs.prepare.outputs.head }}
+
+  release:
+    needs: [prepare, checks]
+    if: needs.prepare.outputs.automerge == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge the checked pull request, tag it and start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_PROMPT_DISABLED: '1'
+          PR: ${{ needs.prepare.outputs.pr }}
+          HEAD: ${{ needs.prepare.outputs.head }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad version: $VERSION" >&2; exit 1; }
+          # merge exactly the commit the checks passed on
+          gh pr merge "$PR" --merge --match-head-commit "$HEAD" --delete-branch
+          merged="$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)"
+          [[ -n "$merged" ]] || { echo "No merge commit for $PR" >&2; exit 1; }
+          tag_object="$(gh api "repos/$GH_REPO/git/tags" -f tag="v$VERSION" -f message="PoE2 Price Overlay $VERSION" \
+            -f object="$merged" -f type=commit --jq .sha)"
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$tag_object" > /dev/null
+          # a tag pushed with this token does not start workflows; a dispatch does
+          gh workflow run release.yml --ref main -f tag="v$VERSION"
+          echo "Merged $PR as $merged, tagged v$VERSION, release started." >> "$GITHUB_STEP_SUMMARY"

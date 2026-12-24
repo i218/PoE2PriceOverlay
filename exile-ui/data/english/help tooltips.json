@@ -1362,8 +1362,8 @@
       "this can be used to find scan or screen-cap issues"
     ],
     "updater check": [
-      "checks for updates on tool launch and in the background while running",
-      "the menu-widget will flash if an update is available"
+      "checks the github releases of poe2 price overlay on tool launch and every 30 minutes while running",
+      "the menu-widget will flash if an update is available; updates are only installed when you click restart"
     ],
     "updater hotfix": [
       "a hotfix release is available, you can download it below",
@@ -1380,9 +1380,9 @@
       "check for updates"
     ],
     "updater versions": [
-      "the list below shows the available versions to switch between or reinstall",
-      "(/highlight)versions with important changes are highlighted in orange",
-      "hover over a button to see a summarized changelog, click it to prepare the download"
+      "the list below shows the released versions to switch between or reinstall (the installed one is green)",
+      "hover over a button to see its release notes, click it to prepare the download",
+      "every download is checked against its sha-256 checksum before anything is replaced; your settings (ini folder) are kept"
     ],
     "updater full changelog": [
       "opens the github page with the detailed changelog of the selected version"
@@ -1396,7 +1396,7 @@
       "extract what's inside into the tool-folder that will open in a separate window"
     ],
     "updater github": [
-      "opens your browser and downloads the newest version",
+      "opens the github release page in your browser: download the zip there and unpack its folder's contents into the tool folder",
       "also opens the tool folder in a separate window"
     ],
     "updater skip": [

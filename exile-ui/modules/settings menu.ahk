@@ -6617,78 +6617,53 @@ Settings_updater()
 	Gui_Label(GUI, "Section xs ", " " LLK_TimeSince(stamp, A_NowUTC) " ",,, [slop, 0, slop, 0])
 	Gui_Label(GUI, "ys x+0", " " vars.news.file.messages.1.1.topic " ",, "hwnd.settings.news_latest",,,, "000000")
 	Gui_Label(GUI, "ys x+0 gSettings_updater2", " " Lang_Trans("global_read") " ",, "hwnd.settings.news_read", [0, slop, 0, slop],,, cButtons)
-	
+
+	; this fork updates from its own GitHub releases (UpdateCheck, Update_* in _functions.ahk)
+	current := vars.updater.version.1, latest := vars.updater.latest.1, releases := vars.updater.releases
+	newer := Update_IsNewer(latest, current), dev := (current = "dev")
 	Gui, %GUI%: Font, bold underline
 	Gui, %GUI%: Add, Text, % "Section xs y+" vars.settings.spacing " BackgroundTrans", % Lang_Trans("m_updater_version")
 	Gui, %GUI%: Font, norm
 
-	width := (StrLen(vars.updater.version.2) > 6 || StrLen(vars.updater.latest.2) > 6 ? 6 : 5)
+	width := Max(StrLen(current), StrLen(latest), 5) + 1
 	Gui_Label(GUI, "Section xs w" wCurrent " Right", Lang_Trans("m_updater_version", 2) " ",,, [slop, 0, 0, 0])
-	Gui_Label(GUI, "ys x+0 w" width*fWidth, " " vars.updater.version.2,,, [0, slop, 0, 0],,, 0)
+	Gui_Label(GUI, "ys x+0 w" width*fWidth, " " current,,, [0, slop, 0, 0],,, 0)
 	Gui, %GUI%: Add, Text, % "Hidden ys x+0 w" settings.general.fHeight " h" settings.general.fHeight
 
 	If (enabled := (settings.updater.update_check || settings.general.dev))
 		Gui_Label(GUI, "ys w" wNotification " Center gSettings_updater2", Lang_Trans("m_updater_autocheck"), "settings_updater check", "hwnd.settings.update_check", [slop, slop, 0, 0],,, cButtons, !settings.general.dev)
 
-	color := vars.updater.skip && (vars.updater.latest.1 = vars.updater.skip) ? " cYellow" : (IsNumber(vars.updater.latest.1) && vars.updater.latest.1 > vars.updater.version.1) ? " cLime" : ""
+	color := vars.updater.skip && (latest = vars.updater.skip) ? " cYellow" : newer ? " cLime" : ""
 	Gui_Label(GUI, "Section xs y+0 w" wCurrent " Right" color, Lang_Trans("m_updater_version", 3) " ",,, [0, 0, slop, 0])
-	Gui_Label(GUI, "ys x+0 w" width*fWidth . color, " " vars.updater.latest.2,,,,,, 0)
+	Gui_Label(GUI, "ys x+0 w" width*fWidth . color, " " latest,,,,,, 0)
 
 	Gui, %GUI%: Add, Pic, % "ys x+2 yp+2 hp-4 w-1 Center BackgroundTrans HWNDhwnd", % "HBitmap:*" vars.pics.global.reload
 	Gui_Label(GUI, "xp-2 yp-2 w" fHeight " gSettings_updater2",, "settings_updater refresh", "hwnd.settings.update_refresh", [0, slop, 0, slop]), vars.hwnd.help_tooltips["settings_updater refresh|"] := hwnd
 
 	Gui_Label(GUI, "ys w" wNotification " Center gSettings_updater2", Lang_Trans(enabled ? "global_notification" : "m_updater_autocheck"), "settings_updater " (enabled ? "notification" : "check"), "hwnd.settings." (enabled ? "notification" : "update_check"), (!enabled ? slop : [0, 0, slop, slop]),,, cButtons, (enabled && settings.updater.notify))
 
-	If settings.general.dev || GetKeyState("Shift", "P") && GetKeyState("CTRL", "P")
-		Gui_Label(GUI, "Section xs gSettings_updater2", " get dev build ",, "hwnd.settings.get_dev", slop,,, cButtons).back, button := 1
-	Else If settings.general.dev || GetKeyState("CTRL", "P")
-		Gui_Label(GUI, "Section xs gSettings_updater2", " get hotfix ", "settings_updater hotfix unlisted", "hwnd.settings.get_hotfix", slop,,, cButtons), button := 1
-
-	If IsNumber(vars.updater.latest.1) && (vars.updater.latest.1 > vars.updater.version.1) && (vars.updater.latest.1 != vars.updater.skip)
+	If dev
+		Gui, %GUI%: Add, Text, % "Section xs w" fWidth * vars.settings.min_width " BackgroundTrans cYellow", % Lang_Trans("m_updater_error3")
+	Else If newer && (latest != vars.updater.skip)
 	{
-		Gui_Label(GUI, (button ? "ys" : "Section xs") " gSettings_updater2", " " Lang_Trans("m_updater_skip") " ", "settings_updater skip", "hwnd.settings.skip", slop,,, cButtons)
-		latest := vars.updater.latest.2, latest := InStr(latest, "hotfix") ? SubStr(latest, 1, InStr(latest, " (hotfix") - 1) : latest
-		Gui_Label(GUI, "ys gSettings_updater2 cLime", " " Lang_Trans("global_restart") " ", "settings_updater changelog " latest "|", "hwnd.settings.restart_install2", slop,,, cButtons)
+		Gui_Label(GUI, "Section xs gSettings_updater2", " " Lang_Trans("m_updater_skip") " ", "settings_updater skip", "hwnd.settings.skip", slop,,, cButtons)
+		Gui_Label(GUI, "ys gSettings_updater2 cLime", " " Lang_Trans("global_restart") " ", "settings_updater changelog v" latest "|", "hwnd.settings.restart_install2", slop,,, cButtons)
 	}
 
-	If IsNumber(vars.updater.latest.1) && IsObject(vars.updater.changelog)
+	If !dev && IsObject(releases) && releases.Count()
 	{
 		Gui, %GUI%: Font, underline bold
-		Gui, %GUI%: Add, Text, % "Section xs y+" vars.settings.spacing " BackgroundTrans", % Lang_Trans("m_updater_recent")
-		Gui, %GUI%: Font, % "norm s" settings.general.fSize - 2
-
-		For key, array in UpdateSort()
-			Loop 2
-			{
-				key := StrReplace(key, 0), style := (A_Index = 2 ? "Section xs" : "ys x+" settings.general.fWidth/2) . (RegExMatch(key, "i)major.changes|new.feature") ? " cFFFF00" : "")
-				hwnd := Gui_Label(GUI, style, " " StrReplace(key, "&", "&&") " ", "settings_recentchanges " key,, slop)
-				ControlGetPos, xControl, yControl, wControl, hControl,, % "ahk_id " hwnd.back
-				If (xControl + wControl <= vars.settings.x_anchor + settings.general.fHeight//2 * vars.settings.min_width * 1.33)
-					Break
-				Else
-				{
-					GuiControl, +Hidden, % hwnd.text
-					GuiControl, +Hidden, % hwnd.back
-				}
-			}
-
-		Gui, %GUI%: Font, % "underline bold s" settings.general.fSize
 		Gui, %GUI%: Add, Text, % "Section xs y+" vars.settings.spacing " BackgroundTrans", % Lang_Trans("m_updater_versions")
-		added := {}, selected := vars.updater.selected, selected_sub := SubStr(selected, InStr(selected, ".",, 0) + 1)
 		Gui, %GUI%: Font, norm
 		Gui, %GUI%: Add, Pic, % "ys hp w-1 HWNDhwnd BackgroundTrans", % "HBitmap:*" vars.pics.global.help
 		vars.hwnd.help_tooltips["settings_updater versions"] := hwnd
 
-		For index, val in vars.updater.changelog
+		For index, release in releases
 		{
-			major := SubStr(val.1.1, 1, 5)
-			If !added[major]
-				If (index >= 5)
-					Continue
-				Else Gui_Label(GUI, (!added.Count() ? "Section xs" : "ys") " w" 4*fWidth " Center", major,,, [slop, 0, slop, 0],, (InStr(selected, major) ? "insert 00FFFF" : ""))
-
-			minor := SubStr(val.1.2, -1) + 0, color := (selected = major . minor ? " cAqua" : (val.1.3 ? " cFFFF00" : ""))
-			Gui_Label(GUI, "ys x+0 w" 2.5*fWidth " gSettings_updater2 Center" color, minor, "settings_updater changelog " major . minor, "hwnd.settings.versionselect_" StrReplace(major, ".", ",") . minor, (minor = 0 ? [0, slop, 0, slop] : ""),, (InStr(selected, major) ? "insert 00FFFF" : ""), cButtons), added[major] := 1
+			If (index > 8)
+				Break
+			color := (vars.updater.selected = release.version) ? " cAqua" : (release.version = current) ? " cLime" : ""
+			Gui_Label(GUI, (index = 1 || !Mod(index - 1, 4) ? "Section xs" : "ys") " gSettings_updater2 Center" color, " " release.version " ", "settings_updater changelog v" release.version "|", "hwnd.settings.versionselect_" StrReplace(release.version, ".", ","), slop,,, cButtons)
 		}
 	}
 
@@ -6705,17 +6680,18 @@ Settings_updater()
 		Gui, %GUI%: Font, norm
 
 		If InStr("126", StrReplace(vars.update.1, "-"))
-			Gui, %GUI%: Add, Text, % "Section xs w" settings.general.fWidth * vars.settings.min_width " BackgroundTrans", % Lang_Trans("m_updater_error1") "`n`n" Lang_Trans("m_updater_error1", 2)
-		Else If (vars.update.1 = -4)
-			Gui, %GUI%: Add, Text, % "Section xs w" settings.general.fWidth * vars.settings.min_width " BackgroundTrans", % Lang_Trans("m_updater_error2") " " Lang_Trans("m_updater_error2", 2) "`n`n" Lang_Trans("m_updater_error2", 3)
+			text := Lang_Trans("m_updater_error1") "`n`n" Lang_Trans("m_updater_error1", 2)
 		Else If (vars.update.1 = -3)
-			Gui, %GUI%: Add, Text, % "Section xs w" settings.general.fWidth * vars.settings.min_width " BackgroundTrans", % Lang_Trans("m_updater_error3")
-		Else If InStr("5", StrReplace(vars.update.1, "-"))
-			Gui, %GUI%: Add, Text, % "Section xs w" settings.general.fWidth * vars.settings.min_width " BackgroundTrans", % Lang_Trans("m_updater_error4") " " Lang_Trans("m_updater_error2", 2) "`n`n" Lang_Trans("m_updater_error2", 3)
+			text := Lang_Trans("m_updater_error3")
+		Else If (vars.update.1 = -4)
+			text := Lang_Trans("m_updater_error2") " " Lang_Trans("m_updater_error2", 2) "`n`n" Lang_Trans("m_updater_error2", 3)
+		Else If (vars.update.1 = -7)
+			text := Lang_Trans("m_updater_error5") "`n`n" Lang_Trans("m_updater_error2", 3)
+		Else text := Lang_Trans("m_updater_error4") " " Lang_Trans("m_updater_error2", 2) "`n`n" Lang_Trans("m_updater_error2", 3)
+		Gui, %GUI%: Add, Text, % "Section xs w" settings.general.fWidth * vars.settings.min_width " BackgroundTrans", % text
 
-		If InStr("35", StrReplace(vars.update.1, "-"))
-			Gui_Label(GUI, "Section xs gSettings_updater2", " " Lang_Trans("m_updater_manual") " ", "settings_updater manual", "hwnd.settings.manual", slop,,, cButtons)
-			, Gui_Label(GUI, "ys gSettings_updater2", " " Lang_Trans("m_updater_manual", 2) " ", "settings_updater github", "hwnd.settings.github", slop,,, cButtons)
+		If (vars.update.1 <= -3)
+			Gui_Label(GUI, "Section xs gSettings_updater2", " " Lang_Trans("m_updater_manual", 2) " ", "settings_updater github", "hwnd.settings.github", slop,,, cButtons)
 	}
 
 	Gui, %GUI%: Font, bold underline
@@ -6741,9 +6717,9 @@ Settings_updater2(cHWND := "")
 	If (check = "news_read")
 		Settings_menu("news")
 	Else If InStr(check, "githubpage_")
-		Run, % "https://github.com/Lailloken/Exile-UI/tree/"control
+		Run, % "https://github.com/" Update_Repo()
 	Else If (check = "releases_page")
-		Run, % "https://github.com/Lailloken/Exile-UI/releases"
+		Run, % "https://github.com/" Update_Repo() "/releases"
 	Else If (check = "update_check")
 	{
 		IniWrite, % (settings.updater.update_check := !settings.updater.update_check), ini\config.ini, settings, update auto-check
@@ -6753,7 +6729,7 @@ Settings_updater2(cHWND := "")
 	}
 	Else If (check = "update_refresh")
 	{
-		If vars.updater.latest.2 && (A_TickCount < refresh_tick + 10000 && !settings.general.dev)
+		If vars.updater.latest.1 && (A_TickCount < refresh_tick + 10000 && !settings.general.dev)
 			Return
 		in_progress := 1, UpdateCheck(1), in_progress := 0, refresh_tick := A_TickCount, Settings_menu("updater")
 	}
@@ -6763,19 +6739,13 @@ Settings_updater2(cHWND := "")
 		Settings_menu("updater")
 	}
 	Else If InStr(check, "fullchangelog_")
-		Run, % "https://github.com/Lailloken/Exile-UI/releases/tag/v" StrReplace(control, ",", ".")
-	Else If InStr(check, "get_")
-	{
-		If settings.general.dev
-			Return
-		IniWrite, % control, ini\config.ini, versions, apply update
-		Reload
-		ExitApp
-	}
+		Run, % "https://github.com/" Update_Repo() "/releases/tag/v" StrReplace(control, ",", ".")
 	Else If InStr(check, "restart_install")
 	{
 		If InStr(check, 2)
-			latest := vars.updater.latest.2, vars.updater.selected := InStr(latest, "hotfix") ? SubStr(latest, 1, InStr(latest, " (hotfix") - 1) : latest
+			vars.updater.selected := vars.updater.latest.1
+		If (vars.updater.version.1 = "dev") || Blank(vars.updater.selected)
+			Return
 		If !settings.general.dev || LLK_Progress(vars.hwnd.settings.restart_bar, "LButton")
 		{
 			IniWrite, % vars.updater.selected, ini\config.ini, versions, apply update
@@ -6783,28 +6753,10 @@ Settings_updater2(cHWND := "")
 			ExitApp
 		}
 	}
-	Else If (check = "manual")
-	{
-		in_progress := 1
-		UrlDownloadToFile, % "https://github.com/Lailloken/Exile-UI/archive/refs/tags/v" vars.update.2 ".zip", % "update\update_" vars.updater.target_version.2 ".zip"
-		error := ErrorLevel || !FileExist("update\update_" vars.updater.target_version.2 ".zip") ? 1 : 0
-		in_progress := 0
-		SetTimer, UpdateDownload, Delete
-		UpdateDownload("reset")
-		If error
-		{
-			LLK_ToolTip(Lang_Trans("m_updater_download"), 3,,,, "red")
-			Return
-		}
-		Run, explore %A_ScriptDir%
-		Run, % "update\update_" vars.updater.target_version.2 ".zip"
-		ExitApp
-	}
 	Else If (check = "github")
 	{
-		Run, % "https://github.com/Lailloken/Exile-UI/archive/refs/tags/v" vars.update.2 ".zip"
+		Run, % "https://github.com/" Update_Repo() "/releases" (Blank(vars.update.2) ? "/latest" : "/tag/v" vars.update.2)
 		Run, explore %A_ScriptDir%
-		ExitApp
 	}
 	Else If (check = "skip")
 	{

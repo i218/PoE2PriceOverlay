@@ -669,11 +669,12 @@ StringSend(ByRef string, ByRef WindowTitle := "") ;based on example #4 on https:
 	Return (ErrorLevel = "FAIL" ? 0 : ErrorLevel)
 }
 
-UpdateCheck(timer := 0) ;checks for updates: timer param refers to whether this function was called via the timer or during script-start
+UpdateCheck(timer := 0) ;checks this fork's GitHub releases: timer 0/1 = check (1 = refresh or background check), 2 = install the version in [versions] "apply update" (runs on script start)
 {
 	local
 	global vars, settings, Json
 
+	quiet := vars.general.updatewait && (timer != 2) ;background check: a failed download is not worth a red alert, the next check retries
 	vars.update := [0], update := vars.update
 	If !timer && vars.general.updatewait
 		timer := 1
@@ -683,85 +684,61 @@ UpdateCheck(timer := 0) ;checks for updates: timer param refers to whether this 
 	update.1 := !FileExist("update\") ? -2 : update.1
 	FileDelete, update\update* ;delete any leftover files
 	update.1 := FileExist("update\update*") ? -1 : update.1 ;error code -1 = delete-permission
-	Loop, Files, update\lailloken-ui-*, D
-		FileRemoveDir, % A_LoopFileLongPath, 1 ;delete any leftover folders
-	Loop, Files, update\exile-ui-*, D
-		FileRemoveDir, % A_LoopFileLongPath, 1 ;delete any leftover folders
-	update.1 := FileExist("update\lailloken-ui-*") ? -1 : update.1 ;error code -1 = delete-permission
-	update.1 := FileExist("update\exile-ui-*") ? -1 : update.1 ;error code -1 = delete-permission
+	For index, pattern in ["PoE2PriceOverlay-*", "exile-ui-*", "lailloken-ui-*"]
+	{
+		Loop, Files, % "update\" pattern, D
+			FileRemoveDir, % A_LoopFileLongPath, 1 ;delete any leftover folders
+		update.1 := FileExist("update\" pattern) ? -1 : update.1
+	}
 	FileAppend, 1, update\update.test
 	update.1 := !FileExist("update\update.test") ? -2 : update.1 ;error code -2 = write-permission
 	FileDelete, update\update.test
-	update.1 := FileExist("update\update.test") ? -1 : !FileExist("data\versions.json") ? -3 : update.1 ;error code -3 = bricked install (version-file not found)
+	update.1 := FileExist("update\update.test") ? -1 : update.1
 	If (update.1 < 0)
 	{
-		If InStr("2", timer)
+		If (timer = 2)
 			IniWrite, updater, % "ini" vars.poe_version "\config.ini", versions, reload settings
 		vars.general.updatewait := 0
 		Return
 	}
-	versions_local := Json.Load(LLK_FileRead("data\versions.json")) ;load local versions
-	If versions_local.HasKey("hotfix")
-		versions_local._release.1 .= "." . (versions_local.hotfix < 10 ? "0" : "") . versions_local.hotfix
-	Loop, Files, % "update\update_*.zip"
-	{
-		version := SubStr(A_LoopFileName, InStr(A_LoopFileName, "_") + 1), version := StrReplace(version, ".zip")
-		If Blank(version) || (version <= versions_local["_release"].1)
-			FileDelete, % A_LoopFileLongPath
-	}
 
-	FileDelete, data\version_check.json
-	Try version_check := HTTPtoVar("https://raw.githubusercontent.com/Lailloken/Exile-UI/" (settings.general.dev_env ? "dev" : "main") "/data/versions.json")
-	update.1 := !InStr(version_check, """_release""") ? -4 : update.1 ;error-code -4 = version-list download failed
-	If (update.1 = -4)
+	current := Update_LocalVersion(), result := Update_GitHubGet("repos/" Update_Repo() "/releases?per_page=30")
+	releases := (result.1 = 200) ? Update_Releases(result.2, settings.general.lang_client) : []
+	vars.updater := {"version": [current, current], "skip": LLK_IniRead("ini\config.ini", "versions", "skip", 0), "releases": releases, "changelog": []}
+	If !releases.Count()
 	{
-		If InStr("2", timer)
+		vars.update := quiet ? [0] : [-4] ;error-code -4 = release list download failed (also while the repository is private)
+		If (timer = 2)
 			IniWrite, updater, % "ini" vars.poe_version "\config.ini", versions, reload settings
 		vars.general.updatewait := 0
 		Return
 	}
-	Else version_check := Trim(version_check, " `r`n`t")
-
-	versions_live := Json.Load(version_check) ;load version-list into object
-	If versions_live.HasKey("hotfix")
-		versions_live._release.1 .= "." . (versions_live.hotfix < 10 ? "0" : "") . versions_live.hotfix
-	vars.updater := {"version": [versions_local._release.1, UpdateParseVersion(versions_local._release.1)], "latest": [versions_live._release.1, UpdateParseVersion(versions_live._release.1)]}
-	vars.updater.skip := LLK_IniRead("ini\config.ini", "versions", "skip", 0)
-
-	If !settings.general.dev
-		Try changelog_check := HTTPtoVar("https://raw.githubusercontent.com/Lailloken/Exile-UI/" (settings.general.dev_env ? "dev" : "main") "/data/changelog.json")
-	Else changelog_check := LLK_FileRead("data\changelog.json")
-	changelog_check := changelog_check ? Trim(changelog_check, " `r`n`t") : ""
-
-	If (SubStr(changelog_check, 1, 1) . SubStr(changelog_check, 0) = "[]")
+	vars.updater.latest := [releases.1.version, releases.1.version]
+	For index, release in releases ;changelog tooltips (GUI.ahk: "updater changelog <key>")
 	{
-		vars.updater.changelog := Json.Load(changelog_check)
-		If !settings.general.dev
-		{
-			FileDelete, data\changelog.json
-			If !FileExist("data\changelog.json")
-				FileAppend, % changelog_check, data\changelog.json
-		}
+		entry := [["v" release.version "|", release.version], release.version " (" release.date ")(/highlight)"]
+		For i, line in release.notes
+			entry.Push(line)
+		vars.updater.changelog.Push(entry)
 	}
+
+	If (timer != 2)
+	{
+		If (vars.updater.skip != releases.1.version) && Update_IsNewer(releases.1.version, current)
+			vars.update := [1]
+		vars.general.updatewait := 0
+		Return
+	}
+
+	target := LLK_IniRead("ini\config.ini", "versions", "apply update"), release := ""
+	For index, val in releases
+		If (val.version = target)
+			release := val
+	If (current = "dev") ;not a release package (e.g. a git checkout): never unpack a release over it
+		vars.update := [-3, target]
+	Else If !IsObject(release)
+		vars.update := [-5, target]
 	Else
-	{
-		vars.updater.changelog := Json.Load(LLK_FileRead("data\changelog.json"))
-		If !LLK_HasVal(vars.updater.changelog, vars.updater.version.1,,,, 1)
-			vars.updater.changelog.InsertAt(1, [[vars.updater.version.2, vars.updater.version.1], "changelog download failed"])
-	}
-
-	If (timer != 2) && (vars.updater.skip = vars.updater.latest.1)
-	{
-		vars.general.updatewait := 0
-		Return
-	}
-
-	If InStr("01", timer) && (versions_live._release.1 > versions_local._release.1)
-	{
-		vars.update := [1], vars.general.updatewait := 0
-		Return
-	}
-	Else If (timer = 2)
 	{
 		If WinExist("ahk_class POEWindowClass")
 		{
@@ -778,75 +755,200 @@ UpdateCheck(timer := 0) ;checks for updates: timer param refers to whether this 
 			Gui, update_download: Show, % "x" winPos.x + winPos.w//2 - wWin//2 " y" winPos.y + winPos.h//2 - hWin//2
 		}
 		Else Gui, update_download: Show
-
 		UpdateDownload(hwnd)
-		branch := InStr(versions_live._release.2, "/main.zip") ? "main" : "beta"
-		vars.updater.target_version := [LLK_IniRead("ini\config.ini", "versions", "apply update")]
-		If (vars.updater.target_version.1 = "dev" || vars.updater.target_version.1 = "hotfix")
-			vars.updater.target_version.2 := vars.updater.target_version.1
+		LLK_Log("starting update to " target)
+
+		zip := "update\update_" target ".zip", sum := "update\update_" target ".sha256"
+		If !Update_Download(release.zip, zip) || !Update_Download(release.sha256, sum)
+			vars.update := [-5, target] ;error-code -5 = download of zip-file failed
 		Else
-			Loop, Parse, % vars.updater.target_version.1, % "."
-				vars.updater.target_version.2 .= (A_Index = 3) ? (A_LoopField < 10 ? "0" : "") A_LoopField : A_LoopField
-
-		LLK_Log("starting update to " vars.updater.target_version.1)
-
-		If !FileExist("update\update_" vars.updater.target_version.2 ".zip")
-			If (vars.updater.target_version.1 = "dev" || vars.updater.target_version.1 = "hotfix")
-				UrlDownloadToFile, % "https://github.com/Lailloken/Exile-UI/archive/refs/heads/" vars.updater.target_version.1 ".zip", % "update\update_" vars.updater.target_version.2 ".zip"
-			Else UrlDownloadToFile, % "https://github.com/Lailloken/Exile-UI/archive/refs/tags/v" vars.updater.target_version.1 ".zip", % "update\update_" vars.updater.target_version.2 ".zip"
-		If ErrorLevel || !FileExist("update\update_" vars.updater.target_version.2 ".zip")
-			vars.update := [-5, vars.updater.target_version.1] ;error-code -5 = download of zip-file failed
-		If (vars.update.1 >= 0)
 		{
-			FileCopyDir, % "update\update_" vars.updater.target_version.2 ".zip", update, 1
-			If ErrorLevel || !(FileExist("update\lailloken-ui-*") || FileExist("update\exile-ui-*"))
-				vars.update := [-6, vars.updater.target_version.1] ;error-code -6 = zip-file couldn't be extracted
-		}
-		If (vars.update.1 >= 0)
-		{
-			SplitPath, A_ScriptFullPath,, path
-			Loop, Files, % FileExist("update\exile-ui-*") ? "update\exile-ui-*" : "update\Lailloken-ui-*", D
-				Loop, Files, % A_LoopFilePath "\*", FD
-				{
-					If InStr(FileExist(A_LoopFileLongPath), "D")
-						FileMoveDir, % A_LoopFileLongPath, % path "\" A_LoopFileName, 2
-					Else FileMove, % A_LoopFileLongPath, % path "\" A_LoopFileName, 1
-					If ErrorLevel
-						vars.update := [-6, vars.updater.target_version.1]
-				}
-		}
-
-		If (vars.update.1 >= 0)
-		{
-			FileDelete, data\version_check.json
-			IniDelete, % "ini\config.ini", versions, apply update
-			IniWrite, updater, % "ini" vars.poe_version "\config.ini", versions, reload settings
-			LLK_Log("finished update to " vars.updater.target_version.1)
-			If (vars.updater.target_version.2 <= 15703) && !InStr(A_ScriptName, "lailloken")
-			{
-				FileDelete, Exile UI.ahk
-				Run, Lailloken UI.ahk
-				ExitApp
-			}
-			Else If (vars.updater.target_version.2 >= 15704) && InStr(A_ScriptName, "lailloken")
-			{
-				FileDelete, Lailloken UI.ahk
-				Run, Exile UI.ahk
-				ExitApp
-			}
-			Reload
-			ExitApp
-		}
-		If (vars.update.1 < 0)
-		{
-			SetTimer, UpdateDownload, Delete
-			Gui, update_download: Destroy
-			IniWrite, updater, % "ini" vars.poe_version "\config.ini", versions, reload settings
-			LLK_Log("failed update to " vars.updater.target_version.1), vars.general.updatewait := 0
-			Return
+			FileRead, sum_text, % sum
+			sum := RegExMatch(sum_text, "i)\b([0-9a-f]{64})\b", match) ? Format("{:L}", match1) : ""
+			error := Update_Install(zip, sum, target, A_ScriptDir)
+			If error
+				vars.update := [error, target] ;error-code -6 = zip-file couldn't be extracted or moved, -7 = checksum mismatch
 		}
 	}
-	vars.general.updatewait := 0
+
+	If (vars.update.1 >= 0)
+	{
+		IniDelete, % "ini\config.ini", versions, apply update
+		IniWrite, updater, % "ini" vars.poe_version "\config.ini", versions, reload settings
+		LLK_Log("finished update to " target)
+		Reload
+		ExitApp
+	}
+	SetTimer, UpdateDownload, Delete
+	Gui, update_download: Destroy
+	IniWrite, updater, % "ini" vars.poe_version "\config.ini", versions, reload settings
+	LLK_Log("failed update to " target " (error " vars.update.1 ")"), vars.general.updatewait := 0
+}
+
+Update_Repo() ;the GitHub repository whose releases the updater installs
+{
+	Return "i218/PoE2PriceOverlay"
+}
+
+Update_LocalVersion(folder := "") ;version of a release package (its release.json, written by releases/build.ps1), "dev" for anything else
+{
+	local
+	global Json
+
+	file := (Blank(folder) ? A_ScriptDir : folder) "\release.json"
+	If !FileExist(file)
+		Return "dev"
+	Try info := Json.Load(LLK_FileRead(file, 1))
+	Return IsObject(info) && Update_ParseVersion(info.version) ? info.version : "dev"
+}
+
+Update_ParseVersion(version) ;"1.2.3" -> [1, 2, 3], anything else -> ""
+{
+	local
+
+	If !RegExMatch(version, "^(\d+)\.(\d+)\.(\d+)$", match)
+		Return ""
+	Return [match1 + 0, match2 + 0, match3 + 0]
+}
+
+Update_IsNewer(candidate, current) ;1 if candidate is a higher release version than current
+{
+	local
+
+	newer := Update_ParseVersion(candidate), older := Update_ParseVersion(current)
+	If !IsObject(newer) || !IsObject(older)
+		Return 0
+	Loop 3
+		If (newer[A_Index] != older[A_Index])
+			Return (newer[A_Index] > older[A_Index])
+	Return 0
+}
+
+Update_GitHubGet(path) ;GET https://api.github.com/<path> -> [HTTP status, body]; status 0 if the request failed
+{
+	local
+
+	Try
+	{
+		whr := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+		whr.Open("GET", "https://api.github.com/" path, true)
+		whr.SetRequestHeader("Accept", "application/vnd.github+json")
+		whr.SetRequestHeader("User-Agent", "PoE2PriceOverlay-updater")
+		whr.SetRequestHeader("X-GitHub-Api-Version", "2022-11-28")
+		whr.Send()
+		If !whr.WaitForResponse(20)
+			Return [0, ""]
+		Return [whr.Status, whr.ResponseText]
+	}
+	Return [0, ""]
+}
+
+Update_Releases(text, lang := "") ;GitHub's release list (JSON) -> published releases with both package assets, newest first
+{
+	local
+	global Json
+
+	list := []
+	Try items := Json.Load(text)
+	If !IsObject(items)
+		Return list
+	For index, item in items
+	{
+		version := RegExReplace(item.tag_name, "^v")
+		If item.draft || item.prerelease || !IsObject(Update_ParseVersion(version))
+			Continue
+		release := {"version": version, "date": SubStr(item.published_at, 1, 10), "url": item.html_url, "notes": Update_Notes(item.body, lang)}
+		For i, asset in item.assets
+			If (asset.name = "PoE2PriceOverlay-" version "-win.zip")
+				release.zip := asset.browser_download_url
+			Else If (asset.name = "PoE2PriceOverlay-" version "-win.zip.sha256")
+				release.sha256 := asset.browser_download_url
+		If !release.zip || !release.sha256
+			Continue
+		position := list.Count() + 1
+		For i, val in list
+			If Update_IsNewer(version, val.version)
+			{
+				position := i
+				Break
+			}
+		list.InsertAt(position, release)
+	}
+	Return list
+}
+
+Update_Notes(body, lang := "") ;release notes (Markdown) -> their bullet points; a Russian client gets the translated section (a "## " heading in Cyrillic)
+{
+	local
+
+	notes := {"en": [], "ru": []}, section := "en"
+	Loop, Parse, body, `n, `r
+	{
+		If RegExMatch(A_LoopField, "^##\s")
+			section := RegExMatch(A_LoopField, "^##\s+[^\x00-\x7F]") ? "ru" : "other"
+		Else If (section != "other") && RegExMatch(A_LoopField, "^\s*[-*]\s+(.+)", match)
+			notes[section].Push(RegExReplace(StrReplace(StrReplace(match1, "**"), "``"), "\[([^\]]*)\]\([^)]*\)", "$1"))
+	}
+	Return (lang = "ru" && notes.ru.Count()) ? notes.ru : notes.en
+}
+
+Update_Download(url, file) ;1 if url was saved to file (bypassing the internet cache)
+{
+	local
+
+	FileDelete, % file
+	UrlDownloadToFile, % "*0 " url, % file
+	Return !ErrorLevel && FileExist(file) ? 1 : 0
+}
+
+Update_FileSHA256(file) ;lowercase hex SHA-256 of a file (Windows CNG), "" if it cannot be read
+{
+	local
+
+	object := FileOpen(file, "r")
+	If !IsObject(object)
+		Return ""
+	size := object.Length, VarSetCapacity(data, Max(size, 1), 0), object.RawRead(data, size), object.Close()
+	hAlgorithm := hHash := 0, hash := ""
+	If (DllCall("bcrypt\BCryptOpenAlgorithmProvider", "Ptr*", hAlgorithm, "WStr", "SHA256", "Ptr", 0, "UInt", 0) != 0)
+		Return ""
+	If (DllCall("bcrypt\BCryptCreateHash", "Ptr", hAlgorithm, "Ptr*", hHash, "Ptr", 0, "UInt", 0, "Ptr", 0, "UInt", 0, "UInt", 0) = 0)
+	{
+		VarSetCapacity(digest, 32, 0)
+		If (DllCall("bcrypt\BCryptHashData", "Ptr", hHash, "Ptr", &data, "UInt", size, "UInt", 0) = 0)
+		&& (DllCall("bcrypt\BCryptFinishHash", "Ptr", hHash, "Ptr", &digest, "UInt", 32, "UInt", 0) = 0)
+			Loop 32
+				hash .= Format("{:02x}", NumGet(digest, A_Index - 1, "UChar"))
+		DllCall("bcrypt\BCryptDestroyHash", "Ptr", hHash)
+	}
+	DllCall("bcrypt\BCryptCloseAlgorithmProvider", "Ptr", hAlgorithm, "UInt", 0)
+	Return hash
+}
+
+Update_Install(zip, sha256, version, target, work := "update") ;checks a release zip and moves its files over target: 0, or -6 (unpack/move failed), -7 (checksum mismatch)
+{
+	local
+
+	If Blank(sha256) || (Update_FileSHA256(zip) != sha256)
+		Return -7
+	folder := work "\PoE2PriceOverlay-" version "-win" ;the package's only top-level folder (releases/build.ps1)
+	FileRemoveDir, % folder, 1
+	FileCopyDir, % zip, % work, 1 ;the shell unpacks the zip
+	If ErrorLevel || !FileExist(folder "\Exile UI.ahk") || (Update_LocalVersion(folder) != version)
+	{
+		FileRemoveDir, % folder, 1
+		Return -6
+	}
+	error := 0 ;the package has no ini folder, so settings stay; files that a release removed stay too
+	Loop, Files, % folder "\*", FD
+	{
+		If InStr(FileExist(A_LoopFileLongPath), "D")
+			FileMoveDir, % A_LoopFileLongPath, % target "\" A_LoopFileName, 2
+		Else FileMove, % A_LoopFileLongPath, % target "\" A_LoopFileName, 1
+		error := ErrorLevel ? -6 : error
+	}
+	FileRemoveDir, % folder, 1
+	Return error
 }
 
 UpdateDownload(mode := "")

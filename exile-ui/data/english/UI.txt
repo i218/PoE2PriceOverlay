@@ -1456,8 +1456,9 @@
 		m_updater_error2		=	"this could be a random error that will fix itself on the next try."
 		m_updater_error2		=	"if it doesn't fix itself, you'll have to update manually."
 
-		m_updater_error3		=	"the last update attempt failed because the tool couldn't verify the current version-list. this indicates a damaged installation and needs to be fixed manually as soon as possible."
+		m_updater_error3		=	"this folder is not a release package (release.json is missing, e.g. a git checkout), so the updater cannot install releases here. download the latest release from github and unpack it."
 		m_updater_error4		=	"the last update attempt failed because some files couldn't be downloaded."
+		m_updater_error5		=	"the last update attempt failed because the downloaded file did not match its sha-256 checksum. nothing was changed."
 		m_updater_manual		=	"update manually"
 		m_updater_manual		=	"github download"
 		m_updater_download		=	"download failed, use;the github button"

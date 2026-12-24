@@ -610,7 +610,7 @@ Init_general()
 	settings.features.statlas := vars.poe_version && !Blank(check := ini.features["enable statlas"]) ? check : 0
 	settings.features.exchange := !Blank(check := ini.features["enable vaal street"]) ? check : 0
 	settings.features.async := !Blank(check := ini.features["enable async trade"]) ? check : 0
-	settings.updater := {"update_check": ini%target%.settings["update auto-check"], "notify": ini%target%.settings["update notification"]}
+	settings.updater := {"update_check": !Blank(check := ini%target%.settings["update auto-check"]) ? check : 1, "notify": ini%target%.settings["update notification"]} ;auto-check is on until turned off (this fork's own releases)
 
 	vars.pics := {"global": {"close": LLK_ImageCache("img\GUI\close.png"), "help": LLK_ImageCache("img\GUI\help.png"), "home": LLK_ImageCache("img\GUI\home.png"), "reload": LLK_ImageCache("img\GUI\restart.png"), "revert": LLK_ImageCache("img\GUI\revert.png"), "revert_all": LLK_ImageCache("img\GUI\revert_all.png"), "black_trans": LLK_ImageCache("img\GUI\square_black_trans.png"), "collapse": LLK_ImageCache("img\GUI\toggle_collapse.png"), "expand": LLK_ImageCache("img\GUI\toggle_expand.png"), "checkmark": LLK_ImageCache("img\GUI\checkmark.png"), "arrow_right": LLK_ImageCache("img\GUI\arrow_right.png")}
 	, "anoints": {}, "betrayal_checks": {}, "cheatsheets_checks": {}, "iteminfo": {}, "legion": {}, "leveltracker": {}, "mapinfo": {}, "maptracker": {}, "maptracker_checks": {}, "radial": {"macros": {}, "menu": {}}, "runeshaping": {}, "screen_checks": {}, "search_strings": {}, "settings_lootfilter": {}, "settings": {}, "stashninja": {}, "statlas": {}, "zone_layouts": {}}
@@ -669,8 +669,8 @@ Init_vars()
 	vars.general := {"inactive": 0, "startup": A_TickCount, "updatetick": 0}
 	If !IsObject(vars.updater)
 	{
-		version := Json.Load(LLK_FileRead("data\versions.json")), version := version._release.1 . (version.hotfix ? "." (version.hotfix < 10 ? "0" : "") version.hotfix : "")
-		vars.updater := {"version": [version, UpdateParseVersion(version)]}
+		version := Update_LocalVersion() ;this fork's release version (release.json), not upstream's data\versions.json
+		vars.updater := {"version": [version, version]}
 	}
 
 	LLK_Log("initialized global objects")

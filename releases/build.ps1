@@ -74,8 +74,13 @@ foreach ($releaseCopy in @(@('exile-ui/LICENSE.md', 'LICENSE.md'), @('README.md'
     $releaseExtras += $releaseTarget
 }
 $releaseJson = Join-Path $releaseStaging 'release.json'
+# the Exile-UI release exile-ui/ is based on, as recorded in UPSTREAM (kept current by the upstream sync)
+$releaseUpstream = @{}
+foreach ($line in (& git -C $releaseRoot show 'HEAD:UPSTREAM')) { if ($line -match '^([a-z]+)=(.+)$') { $releaseUpstream[$Matches[1]] = $Matches[2] } }
+if (!$releaseUpstream.repository -or $releaseUpstream.commit -notmatch '^[0-9a-f]{40}$') { throw 'UPSTREAM must name repository and commit' }
 $releaseInfo = [ordered]@{ version = $releaseVersion; tag = $Tag; commit = $releaseCommit; dirty = $releaseDirty
-    upstream = 'Lailloken/Exile-UI@1562a81f'; builtAtUtc = [DateTimeOffset]::UtcNow.ToString('O') }
+    upstream = "$($releaseUpstream.repository)@$($releaseUpstream.commit.Substring(0, 8))"; upstreamTag = $releaseUpstream.tag
+    builtAtUtc = [DateTimeOffset]::UtcNow.ToString('O') }
 [IO.File]::WriteAllText($releaseJson, ($releaseInfo | ConvertTo-Json) + "`n", (New-Object Text.UTF8Encoding $false))
 $releaseExtras += $releaseJson
 

@@ -22,7 +22,7 @@ local version in exile-ui (git checkout): dev
 sha256(abc): ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 sha256(empty): e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 sha256(missing): []
-sha256 matches Get-FileHash: 1
+sha256 matches .NET: 1
 wrong checksum: -7, script: old script
 no checksum: -7
 other version: -6, script: old script

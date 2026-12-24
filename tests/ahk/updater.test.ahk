@@ -54,9 +54,10 @@ zip := temp "\package.zip"
 RunWait, % "powershell -NoProfile -Command ""Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory('" temp "\src', '" zip "', 'Optimal', $false)""",, Hide
 FileCreateDir, % temp "\work"
 sha := Update_FileSHA256(zip)
-RunWait, % "powershell -NoProfile -Command ""(Get-FileHash -Algorithm SHA256 '" zip "').Hash.ToLower() | Set-Content -NoNewline -Encoding ASCII '" temp "\zip.sha'""",, Hide
+; cross-check with .NET (no PowerShell module needed, so it also runs on the CI image)
+RunWait, % "powershell -NoProfile -ExecutionPolicy Bypass -Command ""[IO.File]::WriteAllText('" temp "\zip.sha', (-join ([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes('" zip "')) | ForEach-Object { $_.ToString('x2') })))""",, Hide
 FileRead, expected, % temp "\zip.sha"
-out .= "sha256 matches Get-FileHash: " (sha != "" && sha = expected) "`n"
+out .= "sha256 matches .NET: " (sha != "" && sha = expected) "`n"
 
 out .= "wrong checksum: " Update_Install(zip, "0000", "9.9.9", target, temp "\work") ", script: " ReadFile(target "\Exile UI.ahk") "`n"
 out .= "no checksum: " Update_Install(zip, "", "9.9.9", target, temp "\work") "`n"

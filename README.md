@@ -108,6 +108,9 @@ The updater reads the published releases through GitHub's API and needs both ass
 
 ## Credits and license
 
+This project's own files (tools, tests, release scripts, workflows) are under the [BSD 3-Clause License](LICENSE). Everything in `exile-ui/`, the fork's changes included, stays under Exile-UI's MIT License, and that is what the release package contains.
+
+
 - [Exile-UI](https://github.com/Lailloken/Exile-UI) by Lailloken, MIT License (see `exile-ui/LICENSE.md`).
 - Price data by [poe.ninja](https://poe.ninja/).
 - Russian item-header strings as shipped by [Exiled-Exchange-2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT); Russian item names from the official PoE2 trade data.

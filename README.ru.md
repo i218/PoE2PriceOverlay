@@ -60,6 +60,9 @@
 
 ## Авторы и лицензия
 
+Собственные файлы проекта (инструменты, тесты, сборка релизов, workflows) распространяются по [лицензии BSD 3-Clause](LICENSE). Всё в `exile-ui/`, включая изменения форка, остаётся под лицензией MIT от Exile-UI; именно это и лежит в релизном пакете.
+
+
 - [Exile-UI](https://github.com/Lailloken/Exile-UI) — Lailloken, лицензия MIT (см. `LICENSE.md`).
 - Данные о ценах — [poe.ninja](https://poe.ninja/).
 - Русские строки заголовка предмета — как в [Exiled-Exchange-2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT); русские названия предметов — из официальных данных торговли PoE2.

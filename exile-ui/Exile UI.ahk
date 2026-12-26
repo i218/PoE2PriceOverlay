@@ -208,7 +208,11 @@ Economy_Update(type := "currency", minutes := 60)
 			vars.economy[type] := {"timestamp": A_NowUTC}, ini := IniBatchRead("data\global\[stash-ninja] prices" vars.poe_version ".ini", type)
 			For key, val in ini[type]
 				If !InStr(key, "_trend")
-					vars.economy[type][key] := StrSplit(val, ",", " ")[(vars.poe_version ? 2 : 1)]
+				{
+					ninja_prices := StrSplit(val, ",", " "), vars.economy[type][key] := ninja_prices[(vars.poe_version ? 2 : 1)]
+					If vars.poe_version && (type = "currency")
+						vars.economy.currency[key "_alt"] := ninja_prices.1
+				}
 			If (type = "currency")
 			{
 				If vars.poe_version
@@ -652,7 +656,7 @@ Init_vars()
 	vars.omnikey.poedb := {"Claws": 1, "Daggers": 1, "Wands": 1, "One Hand Swords": 1, "One Hand Axes": 1, "One Hand Maces": 1, "Sceptres": 1, "Spears": 1, "Flails": 1
 	, "Bows": 1, "Staves": 1, "Two Hand Swords": 1, "Two Hand Axes": 1, "Two Hand Maces": 1, "Quarterstaves": 1, "Crossbows": 1, "Traps": 1, "Talismans": 1
 	, "Amulets": 1, "Rings": 1, "Belts": 1, "Gloves": 2, "Boots": 2, "Body Armours": 2, "Helmets": 2
-	, "Quivers": 1, "Foci": 1, "Shields": 2, "Bucklers": 1, "Jewels": 1, "Life Flasks": 1, "Mana Flasks": 1, "Charms": 1}
+	, "Quivers": 1, "Foci": 1, "Tower Shields": 1, "Crest Shields": 1, "Targes": 1, "Bucklers": 1, "Jewels": 1, "Life Flasks": 1, "Mana Flasks": 1, "Charms": 1}
 
 	vars.lang := {}, vars.lang2 := {}
 	vars.log := {} ;store data related to the game's log here
